@@ -53,6 +53,7 @@
     "heading": "業績一覧",
     "international-conference": {
       "heading": "国際会議",
+      "KDD2027": {},
       "KDD2026": {},
       "ICML2026": {},
       "KDD2025": {},
@@ -132,6 +133,8 @@
   },
   "news": {
     "heading": "最新情報",
+    "kdd2027-date": "[2026年11月14日]",
+    "kdd2027": "共著論文が KDD 2027 に採択されました．",
     "neurips2026-reviewer-date": "[2026年10月9日]",
     "neurips2026-reviewer": "NeurIPS 2026 の Top Reviewer に選ばれました．",
     "kdd2026-date": "[2026年5月16日]",
