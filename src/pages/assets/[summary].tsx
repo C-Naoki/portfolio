@@ -19,7 +19,7 @@ interface Asset {
 }
 
 export default function SummaryPage (): JSX.Element {
-  const { t, i18n } = useTranslation()
+  const { t, i18n } = useTranslation('publications')
   const router = useRouter()
   const [assets, setAssets] = useState<Asset[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -47,16 +47,14 @@ export default function SummaryPage (): JSX.Element {
     return <p>Error: {error}</p>
   }
 
-  const keys = fetchTranslationKeys(i18n, 'publications')
+  const keys = fetchTranslationKeys(i18n, '', 'publications')
   let tag = ''
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i]
     if (key === 'heading' || key === 'summary') {
       continue
     } else {
-      const tempKeys = fetchTranslationKeys(i18n, `publications.${key}`)
-      tempKeys.splice(tempKeys.indexOf('heading'), 1)
-      if (tempKeys.includes(summary)) {
+      if (summary !== 'heading' && fetchTranslationKeys(i18n, key, 'publications').includes(summary)) {
         tag = key
       }
     }
@@ -64,13 +62,13 @@ export default function SummaryPage (): JSX.Element {
 
   return (
     <Layout title={`${summary}`}>
-      <Section id='details' title={t('publications.summary.details')}>
+      <Section id='details' title={t('summary.details')}>
         <HorizontalLine />
           <div className='custom-list'>
             <Publication name={summary} tag={tag}/>
           </div>
       </Section>
-      <Section id='resources' title={t('publications.summary.resources')}>
+      <Section id='resources' title={t('summary.resources')}>
         <HorizontalLine />
         <div className='custom-list'>
           <ul>
@@ -96,7 +94,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
 export async function getStaticProps ({ locale }: { locale: string }): Promise<any> {
   return {
     props: {
-      ...(await serverSideTranslations(locale, ['common']))
+      ...(await serverSideTranslations(locale, ['common', 'publications']))
     },
     revalidate: 60
   }

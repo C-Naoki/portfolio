@@ -9,21 +9,21 @@ import Venue from './Venue'
 import externalLinksInfo from '@/constants/externalLinksInfo'
 
 export default function Publication ({ name, tag }: { name: string, tag: string }): JSX.Element {
-  const { t } = useTranslation()
+  const { t } = useTranslation('publications')
   let links = externalLinksInfo.publications[name]
   if (links === undefined) links = { title: '', awards: [], resources: {} }
-  const authorsValue = t(`publications.${tag}.${name}.authors`, { returnObjects: true })
+  const publicationKey = `${tag}.${name}`
+  const authorsValue = t(`${publicationKey}.authors`, { returnObjects: true })
   const authors = Array.isArray(authorsValue) ? authorsValue : []
-  const title = t(`publications.${tag}.${name}.title`)
-  let abstract = t(`publications.${tag}.${name}.abstract`)
-  if (abstract === `publications.${tag}.${name}.abstract`) abstract = ''
-  const venueKey = `publications.${tag}.${name}.venue`
-  const awardsValue = t(`publications.${tag}.${name}.awards`, { returnObjects: true })
+  const title = t(`${publicationKey}.title`)
+  const abstract = t(`${publicationKey}.abstract`, { defaultValue: '' })
+  const venueKey = `${publicationKey}.venue`
+  const awardsValue = t(`${publicationKey}.awards`, { returnObjects: true })
   const awards = Array.isArray(awardsValue) ? awardsValue : []
 
   return (
     <div className='publication-item'>
-      <AuthorList authors={authors} t={t}/>
+      <AuthorList authors={authors}/>
       <Title href={links.title} name={title}/>
       <Venue i18nKey={venueKey}/>
       <Awards hrefs={links.awards} awards={awards}/>

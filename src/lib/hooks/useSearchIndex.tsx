@@ -1,15 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useTranslation } from 'next-i18next'
-
-import enCommon from '../../../public/locales/en/common.json'
-import jaCommon from '../../../public/locales/ja/common.json'
 
 import type { Book, QiitaArticle, ZennArticle } from '@/types/blog.d'
 import type { SearchableEntry } from '@/types/search'
 
-import { getUrlForEntry, mergeLocalizedEntries } from '@/lib/search/helpers'
-import { flattenI18n } from '@/lib/utils/flattenI18n'
+import { getTranslationSearchEntries } from '@/lib/search/translations'
 
 interface UseSearchIndexResult {
   entries: SearchableEntry[]
@@ -20,9 +16,12 @@ interface UseSearchIndexResult {
 
 export const useSearchIndex = (): UseSearchIndexResult => {
   const { i18n } = useTranslation()
+  const language = i18n.resolvedLanguage ?? i18n.language ?? 'en'
+  const locale = language.split('-')[0] === 'ja' ? 'ja' : 'en'
   const [remoteEntries, setRemoteEntries] = useState<SearchableEntry[]>([])
-  const [loading, setLoading] = useState<boolean>(false)
-  const [error, setError] = useState<string | null>(null)
+  const [remoteLoading, setRemoteLoading] = useState(false)
+  const [remoteError, setRemoteError] = useState<string | null>(null)
+  const remoteController = useRef<AbortController | null>(null)
 
   const buildRemoteEntries = useCallback(
     ({
@@ -69,55 +68,56 @@ export const useSearchIndex = (): UseSearchIndexResult => {
     []
   )
 
-  const fetchRemoteEntries = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const [zennRes, qiitaRes] = await Promise.all([fetch('/api/zenn'), fetch('/api/qiita')])
+  const fetchRemoteEntries = useCallback(async (): Promise<void> => {
+    remoteController.current?.abort()
+    const controller = new AbortController()
+    remoteController.current = controller
+    setRemoteLoading(true)
+    setRemoteError(null)
 
-      if (!zennRes.ok) {
-        throw new Error(`Zenn API error: ${zennRes.status}`)
-      }
-      if (!qiitaRes.ok) {
-        throw new Error(`Qiita API error: ${qiitaRes.status}`)
-      }
-
-      const { zennArticles = [], zennBooks = [] }: { zennArticles?: ZennArticle[], zennBooks?: Book[] } = await zennRes.json()
-      const { qiitaArticles = [] }: { qiitaArticles?: QiitaArticle[] } = await qiitaRes.json()
-
-      setRemoteEntries(buildRemoteEntries({ zennArticles, qiitaArticles, zennBooks }))
-    } catch (err) {
-      setRemoteEntries([])
-      setError(err instanceof Error ? err.message : 'Unknown error')
-    } finally {
-      setLoading(false)
+    const fetchZenn = async (): Promise<SearchableEntry[]> => {
+      const response = await fetch('/api/zenn', { signal: controller.signal })
+      if (!response.ok) throw new Error(`Zenn API error: ${response.status}`)
+      const { zennArticles = [], zennBooks = [] }: { zennArticles?: ZennArticle[], zennBooks?: Book[] } = await response.json()
+      return buildRemoteEntries({ zennArticles, zennBooks })
     }
+    const fetchQiita = async (): Promise<SearchableEntry[]> => {
+      const response = await fetch('/api/qiita', { signal: controller.signal })
+      if (!response.ok) throw new Error(`Qiita API error: ${response.status}`)
+      const { qiitaArticles = [] }: { qiitaArticles?: QiitaArticle[] } = await response.json()
+      return buildRemoteEntries({ qiitaArticles })
+    }
+
+    const [zenn, qiita] = await Promise.allSettled([fetchZenn(), fetchQiita()])
+    if (controller.signal.aborted || remoteController.current !== controller) return
+
+    // A failed provider must not discard the other provider or a previously loaded index.
+    setRemoteEntries((previous) => [
+      ...(zenn.status === 'fulfilled' ? zenn.value : previous.filter((entry) => entry.key.startsWith('zenn.') || entry.key.startsWith('book.'))),
+      ...(qiita.status === 'fulfilled' ? qiita.value : previous.filter((entry) => entry.key.startsWith('qiita.')))
+    ])
+    const failures = [zenn, qiita].flatMap((result) => result.status === 'rejected'
+      ? [result.reason instanceof Error ? result.reason.message : 'Unable to load blog entries']
+      : [])
+    setRemoteError(failures.length > 0 ? failures.join(' · ') : null)
+    setRemoteLoading(false)
   }, [buildRemoteEntries])
 
   useEffect(() => {
     void fetchRemoteEntries()
+    return () => { remoteController.current?.abort() }
   }, [fetchRemoteEntries])
 
-  const jaEntries = useMemo(() => flattenI18n(jaCommon), [])
-  const enEntries = useMemo(() => flattenI18n(enCommon), [])
+  const refresh = fetchRemoteEntries
 
-  const i18nEntries = useMemo(() => {
-    return mergeLocalizedEntries({
-      jaEntries,
-      enEntries,
-      language: i18n.language
-    }).map<SearchableEntry>((entry) => ({
-      ...entry,
-      url: getUrlForEntry(entry)
-    }))
-  }, [enEntries, i18n.language, jaEntries])
+  const i18nEntries = useMemo(() => getTranslationSearchEntries(locale), [locale])
 
   const entries = useMemo(() => [...i18nEntries, ...remoteEntries], [i18nEntries, remoteEntries])
 
   return {
     entries,
-    loading,
-    error,
-    refresh: fetchRemoteEntries
+    loading: remoteLoading,
+    error: remoteError,
+    refresh
   }
 }

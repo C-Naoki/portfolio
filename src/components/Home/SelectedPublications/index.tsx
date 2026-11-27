@@ -16,7 +16,7 @@ const selectedPublications: SelectedPublicationItem[] = [
 ]
 
 const SelectedPublications = (): JSX.Element => {
-  const { t } = useTranslation()
+  const { t } = useTranslation('publications')
 
   return (
     <div className="custom-list selected-publications">
@@ -24,8 +24,8 @@ const SelectedPublications = (): JSX.Element => {
         {selectedPublications.map(({ conference, tag, name }) => {
           const links = externalLinksInfo.publications[name]
           const titleUrl = links?.title ?? ''
-          const title = t(`publications.${tag}.${name}.title`)
-          const authorsValue = t(`publications.${tag}.${name}.authors`, { returnObjects: true })
+          const title = t(`${tag}.${name}.title`)
+          const authorsValue = t(`${tag}.${name}.authors`, { returnObjects: true })
           const authors = Array.isArray(authorsValue) ? authorsValue : []
           const firstAuthor = typeof authors[0] === 'string' ? authors[0] : ''
 

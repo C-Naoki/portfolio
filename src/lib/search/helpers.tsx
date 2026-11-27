@@ -1,7 +1,7 @@
 import type { FlattenedI18nEntry } from '@/lib/utils/flattenI18n'
 import type { SearchableEntry } from '@/types/search'
 
-type PageSlug = 'home' | 'about' | 'publications' | 'blog'
+type PageSlug = 'home' | 'about' | 'publications' | 'projects' | 'blog'
 type PageNameKey = PageSlug | 'book'
 
 const aboutSectionPrefixes = [
@@ -24,10 +24,14 @@ const getAboutSectionId = (key: string): string | null => {
   return null
 }
 
+const isResearchEntry = ({ category, key }: FlattenedI18nEntry): boolean =>
+  /projects|research/i.test(category) || key.startsWith('projects.') || key.startsWith('research.')
+
 export const getPageSlug = (entry: FlattenedI18nEntry): PageSlug => {
   const { category, key } = entry
   const normalizedCategory = category.toLowerCase()
   if (normalizedCategory.includes('blog') || normalizedCategory.includes('book')) return 'blog'
+  if (isResearchEntry(entry)) return 'projects'
   if (key.startsWith('publications.')) return 'publications'
   if (key.startsWith('about.') || getAboutSectionId(key) !== null) return 'about'
   return 'home'
@@ -37,6 +41,7 @@ export const getUrlForEntry = (entry: FlattenedI18nEntry): string => {
   const { category, key } = entry
   const normalizedCategory = category.toLowerCase()
   if (normalizedCategory.includes('blog') || normalizedCategory.includes('book')) return ''
+  if (isResearchEntry(entry)) return '/projects'
   if (key.startsWith('publications.')) {
     const parts = key.split('.')
     return parts.length > 2 ? `/publications#${parts[2]}` : '/publications'
@@ -57,6 +62,7 @@ export const getEntryPageNameKey = (entry: SearchableEntry): PageNameKey => {
   const normalizedCategory = category.toLowerCase()
   if (normalizedCategory.includes('blog')) return 'blog'
   if (normalizedCategory.includes('book')) return 'book'
+  if (isResearchEntry(entry) || entry.url?.startsWith('/projects') === true) return 'projects'
   if (key.startsWith('publications.')) return 'publications'
   if (key.startsWith('about.') || getAboutSectionId(key) !== null) return 'about'
   return 'home'

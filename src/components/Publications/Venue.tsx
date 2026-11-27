@@ -7,7 +7,7 @@ export interface VenueProps {
 const Venue = ({ i18nKey }: VenueProps): JSX.Element => {
   return (
     <span>
-      <Trans i18nKey={i18nKey} components={{ bold: <strong /> }} />.{' '}
+      <Trans ns="publications" i18nKey={i18nKey} components={{ bold: <strong /> }} />.{' '}
     </span>
   )
 }

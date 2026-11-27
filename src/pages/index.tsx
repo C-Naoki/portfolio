@@ -41,7 +41,7 @@ export default function Home (): JSX.Element {
 export async function getStaticProps ({ locale }: { locale: string }): Promise<any> {
   return {
     props: {
-      ...(await serverSideTranslations(locale, ['common']))
+      ...(await serverSideTranslations(locale, ['common', 'publications']))
     },
     revalidate: 60
   }

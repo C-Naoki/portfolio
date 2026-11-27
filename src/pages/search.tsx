@@ -3,9 +3,6 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
 
-import enCommon from '../../public/locales/en/common.json'
-import jaCommon from '../../public/locales/ja/common.json'
-
 import type { Book, QiitaArticle, ZennArticle } from '@/types/blog.d'
 import type { SearchableEntry } from '@/types/search'
 import type { GetServerSideProps } from 'next'
@@ -13,8 +10,7 @@ import type { GetServerSideProps } from 'next'
 import Layout from '@/components/Layouts/Layout'
 import Section from '@/components/Layouts/Section'
 import SearchResultItem from '@/components/Search/SearchResultItem'
-import { getUrlForEntry, mergeLocalizedEntries } from '@/lib/search/helpers'
-import { flattenI18n } from '@/lib/utils/flattenI18n'
+import { getTranslationSearchEntries } from '@/lib/search/translations'
 
 interface SearchProps {
   articles: Array<[ZennArticle | null, QiitaArticle | null]>
@@ -62,18 +58,7 @@ export default function Search ({ articles, books }: SearchProps): JSX.Element {
   }))
 
   const currentLanguage = i18n.language
-  const jaEntries = useMemo(() => flattenI18n(jaCommon), [])
-  const enEntries = useMemo(() => flattenI18n(enCommon), [])
-  const i18nEntries = useMemo(() => {
-    return mergeLocalizedEntries({
-      jaEntries,
-      enEntries,
-      language: currentLanguage
-    }).map(entry => ({
-      ...entry,
-      url: getUrlForEntry(entry)
-    }))
-  }, [currentLanguage, enEntries, jaEntries])
+  const i18nEntries = useMemo(() => getTranslationSearchEntries(currentLanguage), [currentLanguage])
 
   const allEntries: SearchableEntry[] = [...i18nEntries, ...blogEntries, ...bookEntries]
 
@@ -175,7 +160,7 @@ export default function Search ({ articles, books }: SearchProps): JSX.Element {
             </div>
               )
             : (
-            <div style={{ color: 'var(--text-color)', fontSize: '1.1rem', padding: '32px 0', textAlign: 'center' }}>該当する結果がありません。</div>
+            <div style={{ color: 'var(--text-color)', fontSize: '1.1rem', padding: '32px 0', textAlign: 'center' }}>{t('search.noResults', 'No results found.')}</div>
               )}
         </Section>
       )}
@@ -184,21 +169,33 @@ export default function Search ({ articles, books }: SearchProps): JSX.Element {
 }
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
+  const locale = context.locale === 'ja' ? 'ja' : 'en'
   const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http'
   const host = context.req.headers.host
   const baseUrl = `${protocol}://${host}`
-  const translations = await import('next-i18next/serverSideTranslations').then(async mod => await mod.serverSideTranslations(context.locale ?? 'ja', ['common']))
+  const fetchZenn = async (): Promise<{ zennArticles?: ZennArticle[], zennBooks?: Book[] }> => {
+    const response = await fetch(`${baseUrl}/api/zenn`, { signal: AbortSignal.timeout(5000) })
+    if (!response.ok) throw new Error(`Zenn API error: ${response.status}`)
+    return await response.json()
+  }
+  const fetchQiita = async (): Promise<{ qiitaArticles?: QiitaArticle[] }> => {
+    const response = await fetch(`${baseUrl}/api/qiita`, { signal: AbortSignal.timeout(5000) })
+    if (!response.ok) throw new Error(`Qiita API error: ${response.status}`)
+    return await response.json()
+  }
+  const [translations, [zenn, qiita]] = await Promise.all([
+    import('next-i18next/serverSideTranslations').then(async mod => await mod.serverSideTranslations(locale, ['common'])),
+    Promise.allSettled([fetchZenn(), fetchQiita()])
+  ])
 
-  const zennRes = await fetch(`${baseUrl}/api/zenn`)
-  const qiitaRes = await fetch(`${baseUrl}/api/qiita`)
-  const { zennArticles = [], zennBooks = [] }: { zennArticles?: ZennArticle[], zennBooks?: Book[] } = await zennRes.json()
-  const { qiitaArticles = [] }: { qiitaArticles?: QiitaArticle[] } = await qiitaRes.json()
+  const { zennArticles = [], zennBooks = [] } = zenn.status === 'fulfilled' ? zenn.value : {}
+  const { qiitaArticles = [] } = qiita.status === 'fulfilled' ? qiita.value : {}
   const articles = zip(zennArticles, qiitaArticles)
 
   return {
     props: {
       articles,
-      books: zennBooks,
+      books: Array.isArray(zennBooks) ? zennBooks : [],
       ...translations
     }
   }

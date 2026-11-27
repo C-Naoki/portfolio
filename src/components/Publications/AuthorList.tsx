@@ -1,8 +1,9 @@
 import React from 'react'
 
-import type { TFunction } from 'next-i18next'
+import { useTranslation } from 'next-i18next'
 
-const AuthorList = ({ authors, t }: { authors: string[], t: TFunction }): JSX.Element => {
+const AuthorList = ({ authors }: { authors: string[] }): JSX.Element => {
+  const { t } = useTranslation('common')
   const nameVariants = [t('name', { lng: 'en' }), t('name', { lng: 'ja' })]
 
   const highlightStyle: React.CSSProperties = {

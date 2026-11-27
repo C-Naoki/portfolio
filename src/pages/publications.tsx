@@ -9,24 +9,22 @@ import HorizontalLine from '@/components/Uikit/HorizontalLine'
 import fetchTranslationKeys from '@/lib/utils/fetchTranslationKeys'
 
 export default function Publications (): JSX.Element {
-  const { t, i18n } = useTranslation()
-  const keys = fetchTranslationKeys(i18n, 'publications')
+  const { t, i18n } = useTranslation('publications')
+  const keys = fetchTranslationKeys(i18n, '', 'publications')
   const publicationsKeys: Record<string, string[]> = {}
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i]
     if (key === 'heading' || key === 'summary') {
       continue
     } else {
-      const tempKeys = fetchTranslationKeys(i18n, `publications.${key}`)
-      tempKeys.splice(tempKeys.indexOf('heading'), 1)
-      publicationsKeys[key] = tempKeys
+      publicationsKeys[key] = fetchTranslationKeys(i18n, key, 'publications').filter(name => name !== 'heading')
     }
   }
 
   return (
-    <Layout title={t('publications.heading')}>
+    <Layout title={t('heading')}>
       {Object.keys(publicationsKeys).map((key, index) => (
-        <Section key={index} id={key} title={t(`publications.${key}.heading`)}>
+        <Section key={index} id={key} title={t(`${key}.heading`)}>
           <HorizontalLine />
           <div className='custom-list'>
             <ol>
@@ -50,7 +48,7 @@ export default function Publications (): JSX.Element {
 export async function getStaticProps ({ locale }: { locale: string }): Promise<any> {
   return {
     props: {
-      ...(await serverSideTranslations(locale, ['common']))
+      ...(await serverSideTranslations(locale, ['common', 'publications']))
     },
     revalidate: 60
   }
