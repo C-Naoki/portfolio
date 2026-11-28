@@ -4,6 +4,23 @@
   "about": {
     "heading": "About Me"
   },
+  "projects": {
+    "heading": "Research Overview",
+    "topics": {
+      "causal-mechanism-shift": {
+        "title": "Identifying Causal Mechanism Shifts",
+        "alt": "A motor drives a generator through a belt to light a lamp. As the belt slips and breaks, the generator stops and the lamp goes out while the motor keeps turning."
+      },
+      "streaming-algorithm": {
+        "title": "Stream Processing for Non-Stationary Time Series",
+        "alt": "Each sensor reading updates the ten-sample rolling mean and the temperature estimate. A dashed line forecasts five steps ahead, with a shaded 95% interval."
+      },
+      "causal-decision-making": {
+        "title": "Decision-Making under Heterogeneity",
+        "alt": "In a simulated shop, the expected net profit at different discounts and times since purchase guides the coupon offered to each of three customers."
+      }
+    }
+  },
   "home": {
     "research-overview": {
       "heading": "Research Overview",
@@ -20,16 +37,13 @@
         ]
       },
       "topics": {
-        "causal-mechanism": {
-          "title": "Identifying Causal Mechanism Shifts",
+        "causal-mechanism-shift": {
           "description": "Building on mathematical models of causal mechanisms, I aim to identify the causes of distribution shifts and estimate how the underlying changes propagate along causal pathways to affect the distributions of other variables."
         },
         "streaming-algorithm": {
-          "title": "Stream Processing for Non-Stationary Time Series Data",
           "description": "I develop scalable algorithms for sequentially processing observations that arrive successively in order to adapt to time-evolving patterns under limited computational and memory resources."
         },
         "causal-decision-making": {
-          "title": "Heterogeneous Treatment Effect Estimation and Decision-Making",
           "description": "I present an estimation procedure to capture heterogeneity in effects across multiple environments and changes in effects over time, and construct a decision-making approach to select what treatment to apply and when, while accounting for uncertainty."
         }
       }

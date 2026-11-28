@@ -1,0 +1,33 @@
+.gallery h2 {
+  text-wrap: balance;
+}
+
+@media (max-width: 48rem) {
+  .gallery h2 {
+    line-height: 1.25;
+  }
+}
+
+.animation {
+  position: relative;
+}
+
+.animation img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.animation iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.animation iframe[data-visible='true'] {
+  opacity: 1;
+}

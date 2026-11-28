@@ -25,11 +25,9 @@ interface AnimatedButtonProps {
 
 const AnimatedButton: React.FC<AnimatedButtonProps> = ({ href, children }) => {
   return (
-    <Link href={href} passHref>
-      <Button className={styles.button} color='inherit'>
+      <Button component={Link} href={href} className={styles.button} color='inherit'>
         {children}
       </Button>
-    </Link>
   )
 }
 
@@ -102,7 +100,7 @@ const Header: React.FC<{ onSearch?: (value: string) => void, searchValue?: strin
               <nav className={styles.navigationLinks}>
                 <AnimatedButton href='/'>Home</AnimatedButton>
                 <AnimatedButton href='/about'>About</AnimatedButton>
-                <AnimatedButton href='/'>Projects</AnimatedButton>
+                <AnimatedButton href='/projects'>Projects</AnimatedButton>
                 <AnimatedButton href='/publications'>Publications</AnimatedButton>
                 {externalLinksInfo.zenn !== '' && (
                   <AnimatedButton href='/blog'>Blog</AnimatedButton>

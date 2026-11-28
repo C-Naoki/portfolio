@@ -1,7 +1,7 @@
 import { useTranslation } from 'next-i18next'
 
 const researchTopics = [
-  'causal-mechanism',
+  'causal-mechanism-shift',
   'streaming-algorithm',
   'causal-decision-making'
 ] as const
@@ -20,7 +20,7 @@ const ResearchOverview = (): JSX.Element => {
         {researchTopics.map((topic) => (
           <li className="research-overview-topic" key={topic}>
             <span className="research-overview-topic-title">
-              {t(`home.research-overview.topics.${topic}.title`)}
+              {t(`projects.topics.${topic}.title`)}
             </span>
             <span>{t(`home.research-overview.topics.${topic}.description`)}</span>
           </li>
